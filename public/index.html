@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Restaurant Menu</title>
+<style>
+.menu-item { border:1px solid #ccc; padding:10px; margin:10px; display:inline-block; width:200px; vertical-align:top; }
+img { width:100%; height:120px; object-fit:cover; }
+button { background:red; color:white; border:none; padding:5px 10px; cursor:pointer; margin-top:5px; }
+</style>
+</head>
+<body>
+<h1>🍽 Our Menu</h1>
+<div id="menu"></div>
+<a href="bill.html"><button>Go to Cart / Checkout</button></a>
+
+<script>
+async function loadMenu() {
+  const res = await fetch("http://localhost:5000/menu");
+  const items = await res.json();
+  const menuDiv = document.getElementById("menu");
+  items.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "menu-item";
+    div.innerHTML = `
+      <img src="${item.image_url || ''}" alt="${item.name}">
+      <h3>${item.name}</h3>
+      <p>${item.description || ''}</p>
+      <p>Price: $${item.price}</p>
+      <input type="number" id="qty-${item.id}" value="1" min="1">
+      <button onclick="addToCart(${item.id})">Add to Cart</button>
+    `;
+    menuDiv.appendChild(div);
+  });
+}
+
+async function addToCart(itemId){
+  const qty = parseInt(document.getElementById(`qty-${itemId}`).value);
+  const res = await fetch("http://localhost:5000/cart", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ item_id: itemId, quantity: qty })
+  });
+  const data = await res.json();
+  alert(data.message);
+}
+
+loadMenu();
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Your Bill</title>
+<style>
+table { width:100%; border-collapse: collapse; margin-bottom:20px; }
+th, td { border:1px solid #ddd; padding:8px; text-align:center; }
+th { background:#e67e22; color:white; }
+button { padding:5px 10px; margin:2px; background:red; color:white; border:none; cursor:pointer; }
+</style>
+</head>
+<body>
+<h1>🧾 Your Cart / Bill</h1>
+<table id="billTable">
+  <thead>
+    <tr><th>Item</th><th>Price</th><th>Qty</th><th>Total</th><th>Action</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+<p id="grandTotal" style="font-size:18px; font-weight:bold;"></p>
+<button onclick="clearCart()">Clear Cart</button>
+<button onclick="checkout()">Checkout</button>
+
+<script>
+async function loadBill(){
+  const res = await fetch("http://localhost:5000/cart");
+  const items = await res.json();
+  const tbody = document.querySelector("#billTable tbody");
+  tbody.innerHTML = "";
+  let grand = 0;
+  items.forEach(item => {
+    grand += parseFloat(item.total);
+    tbody.innerHTML += `<tr>
+      <td>${item.name}</td>
+      <td>$${parseFloat(item.price).toFixed(2)}</td>
+      <td>${item.quantity}</td>
+      <td>$${parseFloat(item.total).toFixed(2)}</td>
+      <td><button onclick="removeItem(${item.id})">Remove</button></td>
+    </tr>`;
+  });
+  document.getElementById("grandTotal").innerText = "Grand Total: $" + grand.toFixed(2);
+}
+
+async function removeItem(cartId){
+  await fetch(`http://localhost:5000/cart/${cartId}`, {method:"DELETE"});
+  alert("Item removed!");
+  loadBill();
+}
+
+async function clearCart(){
+  await fetch("http://localhost:5000/cart",{method:"DELETE"});
+  alert("Cart cleared!");
+  window.location.href = "index.html";
+}
+
+async function checkout(){
+  const res = await fetch("http://localhost:5000/checkout",{method:"POST"});
+  if(res.ok){
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "invoice.pdf"; a.click();
+    window.URL.revokeObjectURL(url);
+    alert("Invoice generated and downloaded!");
+    window.location.href = "index.html";
+  } else {
+    const data = await res.json();
+    alert(data.message || "Checkout failed!");
+  }
+}
+
+loadBill();
+</script>
+</body>
+</html>

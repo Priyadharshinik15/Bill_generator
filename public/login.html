@@ -1,0 +1,25 @@
+<h2>Login</h2>
+<form id="loginForm">
+  <input type="text" id="phone" placeholder="Phone" required><br>
+  <input type="password" id="password" placeholder="Password" required><br>
+  <button type="submit">Login</button>
+</form>
+
+<script>
+document.getElementById("loginForm").onsubmit=async e=>{
+  e.preventDefault();
+  const phone=document.getElementById("phone").value;
+  const password=document.getElementById("password").value;
+  const res=await fetch("http://localhost:5000/login",{
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({phone,password})
+  });
+  const data=await res.json();
+  alert(data.message);
+  if(res.ok){
+    localStorage.setItem("customer_id",data.customer_id);
+    localStorage.setItem("customer_name",data.name);
+    window.location.href="index.html";
+  }
+}
+</script>
